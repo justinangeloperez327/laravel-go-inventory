@@ -1,20 +1,29 @@
-# Laravel for Go Application
+# Laravel Go Inventory
 
-This is a full-stack Laravel for Go application with an Inertia + React + TypeScript + Tailwind frontend.
+A multi-warehouse inventory management app built with Laravel for Go (`go.laravel.com` v0.3.0, pinned) and an Inertia + React + TypeScript + Tailwind frontend. See `README.md` for features and setup.
 
 ## Project Layout
 
-- `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers, migrations, seeders, commands, schedule, listeners, jobs, and services.
-- `routes/` — Route definitions (`web.go`, `api.go`, `channels.go`).
-- `handlers/` — Request handler packages organized by resource.
-- `models/` — Database models (and `CurrentUser`).
-- `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
-- `commands/` — Console commands and scheduled tasks.
-- `jobs/` — Queued jobs.
-- `events/` & `listeners/` — Application events and listeners.
+- `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers (SQLite default, PostgreSQL), migrations, seeders, commands, schedule, listeners, jobs, and services.
+- `routes/web.go` — Web routes. Manager-only routes use `access.ManageInventory{}` and user management uses `access.ManageUsers{}`.
+- `access/` — Authorization middleware built on the abilities in `models/user.go`.
+- `actions/` — Business operations shared by handlers and jobs: stock movements and transfers (`stock.go`), the purchase-order lifecycle (`purchasing.go`), CSV import (`imports.go`), low-stock alerts (`lowstock.go`), and `Log` for the activity log.
+- `handlers/` — One package per resource. Status changes are sub-resources (`orderedpurchaseorders`, `receivedpurchaseorders`, `cancelledpurchaseorders`), and imports and exports have their own packages.
+- `models/` — Models, roles and abilities (`user.go`), delete and lock rules as model hooks (`guards.go`), and the `Audited` interface (`audit.go`).
+- `listeners/` — Writes the activity log for every `Audited` model from model events.
+- `jobs/`, `commands/` — Queued jobs (`ImportProducts`, `CheckLowStock`) and the schedule.
+- `notifications/` & `resources/views/mails/` — The low-stock email.
 - `database/` — Migrations, seeders, and factories.
-- `resources/js/pages/` — Inertia React page components.
+- `resources/js/pages/` — Inertia React pages. Shared UI lives in `resources/js/components/`, layouts in `resources/js/layouts/`, and formatting helpers in `resources/js/lib/format.ts`.
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
+
+## Domain Rules
+
+- Change stock only through `actions.RecordMovement` or `actions.Transfer`. They lock the stock level row, refuse to go below zero (`actions.ErrInsufficientStock`), and store a movement with the balance after it.
+- Actions read the acting user with `models.CurrentUser(ctx)`, which returns nil when nobody is signed in. Jobs and seeders that act for a user attach one with `auth.WithUser`.
+- Catalog models implement `models.Audited`, so their creates, updates, and deletes are logged automatically. Don't call `actions.Log` for them in handlers. Log other operations (purchase orders, users, imports) explicitly with `actions.Log`, and use `event.Muted` for bulk writes that log one summary instead.
+- Rules that must hold for every write belong in model hooks. Deletes that would orphan history return `*models.InUseError`, which handlers show as a flash message. Purchase orders return `models.ErrPurchaseOrderLocked` once they can no longer change.
+- Roles are `admin`, `manager`, and `staff`. Check them with the abilities in `models/user.go`, not by comparing role strings in handlers.
 
 ## Commands
 
