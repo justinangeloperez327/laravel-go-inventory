@@ -1,34 +1,47 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Inventory
 
-## About Laravel
+A multi-warehouse inventory app built with [Laravel for Go](https://laravel.com/go/docs) (`go.laravel.com` v0.3.0) and an Inertia + React + TypeScript + Tailwind frontend.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## Features
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+- **Accounts & roles** — login, password reset, profile and password settings. Three roles:
+  - **Admin**: everything, including managing users.
+  - **Manager**: catalog, suppliers, purchase orders, stock adjustments, imports, activity log.
+  - **Staff**: view stock, receive, issue, and transfer stock; receive purchase orders.
+- **Catalog** — products (SKU, barcode, prices, reorder level, active flag), categories, units of measure, suppliers.
+- **Stock** — per-warehouse stock levels, receipts, issues, adjustments, and transfers between warehouses. Every change is a stock movement with the balance after it, and stock can never go negative.
+- **Purchasing** — purchase orders move from draft → ordered → received (or cancelled). Receiving adds every line to the destination warehouse and updates product cost prices.
+- **Reports** — dashboard with stock value and low-stock list, CSV export of products and stock levels, CSV product import (runs as a queued job), audit log of changes.
+- **Low-stock alerts** — a daily scheduled job (07:00) emails admins and managers a list of products at or below their reorder level.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Getting started
 
-## Learning Laravel
+Requires Go 1.27+ and Node.js.
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+```bash
+cp .env.example .env
+go run . key:generate
+go run . migrate --seed
+npm install
+npm run dev
+```
 
-## Code of Conduct
+`npm run dev` starts the web server, a queue worker, and Vite together. The app uses SQLite (`storage/database.sqlite`) by default; set `DATABASE_URL` to a `postgres://` URL to use PostgreSQL instead.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The seeder creates three accounts, each with the password `password`:
 
-## Security Vulnerabilities
+| Email | Role |
+| --- | --- |
+| admin@example.com | Admin |
+| manager@example.com | Manager |
+| staff@example.com | Staff |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Product imports and password-reset emails run on the queue, so keep a worker running (`go run . queue:work`). The low-stock alert needs the scheduler (`go run . schedule:work`).
 
-## License
+## Tests
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+go test ./...
+npm run types:check
+npm run check
+```

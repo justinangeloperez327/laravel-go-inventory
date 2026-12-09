@@ -1,0 +1,17 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Low stock</h1>
+<p>Hi {{.Name}}, these products are at or below their reorder level:</p>
+
+{{template "mail::table" (render "items" .)}}
+
+{{template "mail::button" (dict "Label" "Review low stock" "URL" (url "/products?status=low"))}}
+{{end}}
+
+{{define "items"}}
+<table>
+<tr><th>SKU</th><th>Product</th><th>On hand</th><th>Reorder at</th></tr>
+{{range .Items}}<tr><td>{{.SKU}}</td><td>{{.Name}}</td><td>{{.OnHand}} {{.Unit}}</td><td>{{.ReorderLevel}}</td></tr>{{end}}
+</table>
+{{end}}
