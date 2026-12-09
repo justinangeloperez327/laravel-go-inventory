@@ -1,6 +1,8 @@
 package suppliers
 
 import (
+	"errors"
+
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -8,7 +10,6 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
 )
 
@@ -99,10 +100,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "supplier.created", "supplier", supplier.ID, "Created supplier %s", supplier.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Supplier created.")
 
 	return web.RedirectRoute("suppliers.index")
@@ -132,10 +129,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "supplier.updated", "supplier", supplier.ID, "Updated supplier %s", supplier.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Supplier updated.")
 
 	return web.RedirectRoute("suppliers.index")
@@ -147,21 +140,13 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	ordered, err := model.Query[models.PurchaseOrder]().WhereEq("supplier_id", supplier.ID).Exists(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if ordered {
-		inertia.Flash(r, "error", "This supplier has purchase orders, so it can't be deleted.")
-
-		return web.Back()
-	}
-
 	if err := model.Delete(r, &supplier); err != nil {
-		return web.Fail(err)
-	}
+		if inUse, ok := errors.AsType[*models.InUseError](err); ok {
+			inertia.Flash(r, "error", inUse.Reason)
 
-	if err := actions.Log(r, models.CurrentUser(r), "supplier.deleted", "supplier", supplier.ID, "Deleted supplier %s", supplier.Name); err != nil {
+			return web.Back()
+		}
+
 		return web.Fail(err)
 	}
 

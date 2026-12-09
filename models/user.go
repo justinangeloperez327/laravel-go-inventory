@@ -59,7 +59,13 @@ func (u User) CanManageInventory() bool {
 	return u.Role == RoleAdmin || u.Role == RoleManager
 }
 
+// CurrentUser returns the signed-in user, or nil where nobody is: a guest, or a job that
+// wasn't given one with auth.WithUser.
 func CurrentUser(ctx context.Context) *User {
+	if auth.ID(ctx) == "" {
+		return nil
+	}
+
 	return auth.User[User](ctx)
 }
 

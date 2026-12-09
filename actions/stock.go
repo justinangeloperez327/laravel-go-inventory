@@ -28,7 +28,7 @@ type Movement struct {
 }
 
 // RecordMovement applies a movement to the warehouse's stock level and keeps the movement as its record.
-func RecordMovement(ctx context.Context, user *models.User, m Movement) (models.StockMovement, error) {
+func RecordMovement(ctx context.Context, m Movement) (models.StockMovement, error) {
 	var movement models.StockMovement
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
@@ -47,7 +47,7 @@ func RecordMovement(ctx context.Context, user *models.User, m Movement) (models.
 			Reference:       m.Reference,
 			Note:            m.Note,
 		}
-		if user != nil {
+		if user := models.CurrentUser(ctx); user != nil {
 			movement.UserID = &user.ID
 		}
 
@@ -61,11 +61,11 @@ func RecordMovement(ctx context.Context, user *models.User, m Movement) (models.
 }
 
 // Transfer moves stock between two warehouses as a pair of movements that share a reference.
-func Transfer(ctx context.Context, user *models.User, productID, fromID, toID, quantity int64, note *string) (string, error) {
+func Transfer(ctx context.Context, productID, fromID, toID, quantity int64, note *string) (string, error) {
 	reference := "TRF-" + strings.ToUpper(strconv.FormatInt(date.Now(ctx).UnixNano(), 36))
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := RecordMovement(ctx, user, Movement{
+		if _, err := RecordMovement(ctx, Movement{
 			ProductID:   productID,
 			WarehouseID: fromID,
 			Type:        models.MovementTransferOut,
@@ -76,7 +76,7 @@ func Transfer(ctx context.Context, user *models.User, productID, fromID, toID, q
 			return err
 		}
 
-		_, err := RecordMovement(ctx, user, Movement{
+		_, err := RecordMovement(ctx, Movement{
 			ProductID:   productID,
 			WarehouseID: toID,
 			Type:        models.MovementTransferIn,

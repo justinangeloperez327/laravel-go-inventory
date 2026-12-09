@@ -1,45 +1,12 @@
-import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, usePage } from '@inertiajs/react';
 
+import { PurchaseOrderStatusBadge } from '@/components/badges';
+import ConfirmButton from '@/components/ConfirmButton';
 import DeleteButton from '@/components/DeleteButton';
-import { Badge, Button, Card, LinkButton, PageHeader, Table, Td, Th } from '@/components/ui';
+import { Card, LinkButton, PageHeader, Table, Td, Th } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
-import { date, dateTime, money, quantity, statusLabels } from '@/lib/format';
-import type { PurchaseOrder, PurchaseOrderStatus } from '@/types';
-
-const statusTones = { draft: 'gray', ordered: 'blue', received: 'green', cancelled: 'red' } as const;
-
-export function StatusBadge({ status }: { status: PurchaseOrderStatus }) {
-    return <Badge tone={statusTones[status]}>{statusLabels[status]}</Badge>;
-}
-
-function ActionButton({
-    href,
-    label,
-    confirm,
-    variant = 'secondary',
-}: {
-    href: string;
-    label: string;
-    confirm: string;
-    variant?: 'primary' | 'secondary' | 'danger';
-}) {
-    const [processing, setProcessing] = useState(false);
-
-    return (
-        <Button
-            variant={variant}
-            disabled={processing}
-            onClick={() => {
-                if (window.confirm(confirm)) {
-                    router.post(href, {}, { onStart: () => setProcessing(true), onFinish: () => setProcessing(false) });
-                }
-            }}
-        >
-            {label}
-        </Button>
-    );
-}
+import { date, dateTime, money, quantity } from '@/lib/format';
+import type { PurchaseOrder } from '@/types';
 
 export default function Show({ order, total }: { order: PurchaseOrder; total: string }) {
     const { can } = usePage().props.auth;
@@ -52,7 +19,7 @@ export default function Show({ order, total }: { order: PurchaseOrder; total: st
                 title={title}
                 description={
                     <span className="flex items-center gap-2">
-                        <StatusBadge status={order.status} />
+                        <PurchaseOrderStatusBadge status={order.status} />
                         {order.supplier?.name} → {order.warehouse?.name}
                     </span>
                 }
@@ -64,39 +31,34 @@ export default function Show({ order, total }: { order: PurchaseOrder; total: st
                                     Edit
                                 </LinkButton>
                                 <DeleteButton href={base} name={`draft #${order.id}`} variant="secondary" />
-                                <ActionButton
+                                <ConfirmButton
                                     href={`${base}/order`}
-                                    label="Mark as ordered"
                                     confirm="Mark this purchase order as sent to the supplier? It can't be edited afterwards."
                                     variant="primary"
-                                />
+                                >
+                                    Mark as ordered
+                                </ConfirmButton>
                             </>
                         )}
                         {order.status === 'ordered' && (
                             <>
                                 {can.manageInventory && (
-                                    <ActionButton
+                                    <ConfirmButton
                                         href={`${base}/cancel`}
-                                        label="Cancel order"
                                         confirm="Cancel this purchase order?"
                                         variant="danger"
-                                    />
+                                    >
+                                        Cancel order
+                                    </ConfirmButton>
                                 )}
-                                <ActionButton
+                                <ConfirmButton
                                     href={`${base}/receive`}
-                                    label="Receive all"
                                     confirm={`Receive every line into ${order.warehouse?.name}? Stock will increase immediately.`}
                                     variant="primary"
-                                />
+                                >
+                                    Receive all
+                                </ConfirmButton>
                             </>
-                        )}
-                        {order.status === 'draft' && can.manageInventory && (
-                            <ActionButton
-                                href={`${base}/cancel`}
-                                label="Cancel"
-                                confirm="Cancel this draft?"
-                                variant="secondary"
-                            />
                         )}
                     </>
                 }

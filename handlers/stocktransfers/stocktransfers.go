@@ -37,11 +37,21 @@ func (f TransferForm) Authorize(r *web.Request) error {
 	return auth.Authorize(r, models.MoveStock())
 }
 
+type CreateQuery struct {
+	ProductID *int64 `json:"product_id"`
+}
+
 func Create(r *web.Request) *web.Response {
+	query, err := r.Query[CreateQuery]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	options, err := stockmovements.Options(r)
 	if err != nil {
 		return web.Fail(err)
 	}
+	options["defaults"] = query
 
 	return inertia.Render("StockTransfers/Create", options)
 }
@@ -52,7 +62,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	reference, err := actions.Transfer(r, models.CurrentUser(r), form.ProductID, form.FromWarehouseID, form.ToWarehouseID, form.Quantity, form.Note)
+	reference, err := actions.Transfer(r, form.ProductID, form.FromWarehouseID, form.ToWarehouseID, form.Quantity, form.Note)
 	if errors.Is(err, actions.ErrInsufficientStock) {
 		return web.Invalid("quantity", "There isn't enough stock in the source warehouse.")
 	}

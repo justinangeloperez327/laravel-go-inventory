@@ -1,13 +1,19 @@
 import { Form } from '@inertiajs/react';
 
+import { ProductOptions, WarehouseOptions } from '@/components/options';
 import { Button, Card, Field, FormActions, Input, LinkButton, PageHeader, Select, Textarea } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import type { Product, Warehouse } from '@/types';
 
-export default function Create({ products, warehouses }: { products: Product[]; warehouses: Warehouse[] }) {
-    const productID =
-        new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).get('product_id') ?? '';
-
+export default function Create({
+    products,
+    warehouses,
+    defaults,
+}: {
+    products: Product[];
+    warehouses: Warehouse[];
+    defaults: { product_id: number | null };
+}) {
     return (
         <AppLayout title="Transfer stock">
             <PageHeader title="Transfer stock" description="Move stock from one warehouse to another." />
@@ -22,16 +28,12 @@ export default function Create({ products, warehouses }: { products: Product[]; 
                                     <Select
                                         id="product_id"
                                         name="product_id"
-                                        defaultValue={productID}
+                                        defaultValue={defaults.product_id ?? ''}
                                         required
                                         invalid={!!errors.product_id}
                                     >
                                         <option value="">Choose a product…</option>
-                                        {products.map((product) => (
-                                            <option key={product.id} value={product.id}>
-                                                {product.name} ({product.sku})
-                                            </option>
-                                        ))}
+                                        <ProductOptions products={products} />
                                     </Select>
                                 </Field>
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -43,11 +45,7 @@ export default function Create({ products, warehouses }: { products: Product[]; 
                                             required
                                             invalid={!!errors.from_warehouse_id}
                                         >
-                                            {warehouses.map((warehouse) => (
-                                                <option key={warehouse.id} value={warehouse.id}>
-                                                    {warehouse.name}
-                                                </option>
-                                            ))}
+                                            <WarehouseOptions warehouses={warehouses} />
                                         </Select>
                                     </Field>
                                     <Field label="To" htmlFor="to_warehouse_id" error={errors.to_warehouse_id}>
@@ -58,11 +56,7 @@ export default function Create({ products, warehouses }: { products: Product[]; 
                                             required
                                             invalid={!!errors.to_warehouse_id}
                                         >
-                                            {warehouses.map((warehouse) => (
-                                                <option key={warehouse.id} value={warehouse.id}>
-                                                    {warehouse.name}
-                                                </option>
-                                            ))}
+                                            <WarehouseOptions warehouses={warehouses} />
                                         </Select>
                                     </Field>
                                 </div>

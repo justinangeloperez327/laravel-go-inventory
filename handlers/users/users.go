@@ -80,7 +80,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "user.created", "user", user.ID, "Added user %s as %s", user.Email, user.Role); err != nil {
+	if err := actions.Log(r, "user.created", "user", user.ID, "Added user %s as %s", user.Email, user.Role); err != nil {
 		return web.Fail(err)
 	}
 
@@ -127,7 +127,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, current, "user.updated", "user", user.ID, "Updated user %s (%s)", user.Email, user.Role); err != nil {
+	if err := actions.Log(r, "user.updated", "user", user.ID, "Updated user %s (%s)", user.Email, user.Role); err != nil {
 		return web.Fail(err)
 	}
 
@@ -150,7 +150,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "user.deleted", "user", user.ID, "Removed user %s", user.Email); err != nil {
+	if err := actions.Log(r, "user.deleted", "user", user.ID, "Removed user %s", user.Email); err != nil {
 		return web.Fail(err)
 	}
 

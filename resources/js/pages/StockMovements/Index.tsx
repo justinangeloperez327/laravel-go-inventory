@@ -1,10 +1,10 @@
-import { Link } from '@inertiajs/react';
-
+import MovementsTable from '@/components/MovementsTable';
+import { ProductOptions, WarehouseOptions } from '@/components/options';
 import Pagination from '@/components/Pagination';
 import SearchForm from '@/components/SearchForm';
-import { Card, EmptyState, Input, LinkButton, PageHeader, Select, Table, Td, Th } from '@/components/ui';
+import { Card, DownloadButton, EmptyState, Input, LinkButton, PageHeader, Select } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
-import { dateTime, movementLabels, quantity, signed } from '@/lib/format';
+import { movementLabels } from '@/lib/format';
 import type { MovementType, Paginator, Product, StockMovement, Warehouse } from '@/types';
 
 interface Filters {
@@ -34,12 +34,7 @@ export default function Index({
                 description="Every change to stock, newest first."
                 actions={
                     <>
-                        <a
-                            href="/stock/export"
-                            className="inline-flex items-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 shadow-xs hover:bg-zinc-50"
-                        >
-                            Export stock CSV
-                        </a>
+                        <DownloadButton href="/stock/export">Export stock CSV</DownloadButton>
                         <LinkButton href="/stock-transfers/create" variant="secondary">
                             Transfer
                         </LinkButton>
@@ -56,11 +51,7 @@ export default function Index({
                         className="sm:max-w-56"
                     >
                         <option value="">All products</option>
-                        {products.map((product) => (
-                            <option key={product.id} value={product.id}>
-                                {product.name}
-                            </option>
-                        ))}
+                        <ProductOptions products={products} />
                     </Select>
                     <Select
                         name="warehouse_id"
@@ -69,11 +60,7 @@ export default function Index({
                         className="sm:max-w-48"
                     >
                         <option value="">All warehouses</option>
-                        {warehouses.map((warehouse) => (
-                            <option key={warehouse.id} value={warehouse.id}>
-                                {warehouse.name}
-                            </option>
-                        ))}
+                        <WarehouseOptions warehouses={warehouses} />
                     </Select>
                     <Select name="type" defaultValue={filters.type} aria-label="Type" className="sm:max-w-40">
                         <option value="">All types</option>
@@ -105,55 +92,7 @@ export default function Index({
                         }
                     />
                 ) : (
-                    <Table>
-                        <thead>
-                            <tr>
-                                <Th>When</Th>
-                                <Th>Product</Th>
-                                <Th>Warehouse</Th>
-                                <Th>Type</Th>
-                                <Th className="text-right">Change</Th>
-                                <Th className="text-right">Balance</Th>
-                                <Th>By</Th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-zinc-100">
-                            {movements.data.map((movement) => (
-                                <tr key={movement.id}>
-                                    <Td className="whitespace-nowrap text-zinc-500">{dateTime(movement.created_at)}</Td>
-                                    <Td>
-                                        <Link
-                                            href={`/products/${movement.product_id}`}
-                                            className="font-medium text-zinc-900 hover:underline"
-                                        >
-                                            {movement.product?.name}
-                                        </Link>
-                                        {movement.note && (
-                                            <span className="block max-w-xs truncate text-xs text-zinc-500">
-                                                {movement.note}
-                                            </span>
-                                        )}
-                                    </Td>
-                                    <Td>{movement.warehouse?.name}</Td>
-                                    <Td>
-                                        {movementLabels[movement.type]}
-                                        {movement.reference && (
-                                            <span className="block font-mono text-xs text-zinc-500">
-                                                {movement.reference}
-                                            </span>
-                                        )}
-                                    </Td>
-                                    <Td
-                                        className={`text-right tabular-nums ${movement.quantity < 0 ? 'text-red-700' : 'text-green-700'}`}
-                                    >
-                                        {signed(movement.quantity)}
-                                    </Td>
-                                    <Td className="text-right tabular-nums">{quantity(movement.balance_after)}</Td>
-                                    <Td className="text-zinc-500">{movement.user?.name ?? '—'}</Td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </Table>
+                    <MovementsTable movements={movements.data} />
                 )}
                 <Pagination paginator={movements} />
             </Card>

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
@@ -38,10 +39,10 @@ func database(ctx context.Context) error {
 		return err
 	}
 
-	return seedInventory(ctx, &admin)
+	return seedInventory(auth.WithUser(ctx, &admin))
 }
 
-func seedInventory(ctx context.Context, admin *models.User) error {
+func seedInventory(ctx context.Context) error {
 	units := []models.Unit{{Name: "Pieces", Abbreviation: "pcs"}, {Name: "Boxes", Abbreviation: "box"}}
 	if err := model.CreateMany(ctx, units); err != nil {
 		return err
@@ -83,7 +84,7 @@ func seedInventory(ctx context.Context, admin *models.User) error {
 		{0, &main, 40}, {1, &main, 12}, {1, &annex, 5}, {2, &main, 30}, {3, &annex, 8},
 	}
 	for _, s := range stock {
-		if _, err := actions.RecordMovement(ctx, admin, actions.Movement{
+		if _, err := actions.RecordMovement(ctx, actions.Movement{
 			ProductID:   products[s.product].ID,
 			WarehouseID: s.warehouse.ID,
 			Type:        models.MovementReceipt,

@@ -22,8 +22,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = actions.MarkOrdered(r, models.CurrentUser(r), &order)
-	if errors.Is(err, actions.ErrPurchaseOrderLocked) {
+	err = actions.MarkOrdered(r, &order)
+	if errors.Is(err, models.ErrPurchaseOrderLocked) {
 		inertia.Flash(r, "error", "This purchase order is "+string(order.Status)+", so that action is no longer possible.")
 
 		return web.Back()

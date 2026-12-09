@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import { ProductOptions, WarehouseOptions } from '@/components/options';
 import { Button, Card, Field, FormActions, Input, LinkButton, PageHeader, Select, Textarea } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { money } from '@/lib/format';
@@ -105,11 +106,7 @@ export default function PurchaseOrderForm({
                                 onChange={(e) => form.setData('warehouse_id', Number(e.target.value))}
                                 invalid={!!errors.warehouse_id}
                             >
-                                {warehouses.map((warehouse) => (
-                                    <option key={warehouse.id} value={warehouse.id}>
-                                        {warehouse.name}
-                                    </option>
-                                ))}
+                                <WarehouseOptions warehouses={warehouses} />
                             </Select>
                         </Field>
                         <Field label="Expected on" htmlFor="expected_on" error={errors.expected_on}>
@@ -148,11 +145,7 @@ export default function PurchaseOrderForm({
                                         invalid={!!errors[`items.${index}.product_id`]}
                                     >
                                         <option value="">Choose a product…</option>
-                                        {products.map((product) => (
-                                            <option key={product.id} value={product.id}>
-                                                {product.name} ({product.sku})
-                                            </option>
-                                        ))}
+                                        <ProductOptions products={products} />
                                     </Select>
                                 </Field>
                                 <Field

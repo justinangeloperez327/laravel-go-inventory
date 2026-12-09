@@ -1,6 +1,8 @@
 package products
 
 import (
+	"errors"
+
 	"context"
 
 	"go.laravel.com/db"
@@ -11,7 +13,6 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
 )
 
@@ -197,10 +198,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "product.created", "product", product.ID, "Created product %s (%s)", product.Name, product.SKU); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Product created.")
 
 	return web.RedirectRoute("products.show", "product", &product)
@@ -236,10 +233,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "product.updated", "product", product.ID, "Updated product %s (%s)", product.Name, product.SKU); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Product updated.")
 
 	return web.RedirectRoute("products.show", "product", &product)
@@ -251,21 +244,13 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	used, err := hasHistory(r, product.ID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if used {
-		inertia.Flash(r, "error", "This product has stock history. Mark it inactive instead of deleting it.")
-
-		return web.Back()
-	}
-
 	if err := model.Delete(r, &product); err != nil {
-		return web.Fail(err)
-	}
+		if inUse, ok := errors.AsType[*models.InUseError](err); ok {
+			inertia.Flash(r, "error", inUse.Reason)
 
-	if err := actions.Log(r, models.CurrentUser(r), "product.deleted", "product", product.ID, "Deleted product %s (%s)", product.Name, product.SKU); err != nil {
+			return web.Back()
+		}
+
 		return web.Fail(err)
 	}
 
@@ -291,13 +276,4 @@ func formOptions(ctx context.Context) (inertia.Props, error) {
 	}
 
 	return inertia.Props{"categories": categories, "units": units, "suppliers": suppliers}, nil
-}
-
-func hasHistory(ctx context.Context, productID int64) (bool, error) {
-	moved, err := model.Query[models.StockMovement]().WhereEq("product_id", productID).Exists(ctx)
-	if err != nil || moved {
-		return moved, err
-	}
-
-	return model.Query[models.PurchaseOrderItem]().WhereEq("product_id", productID).Exists(ctx)
 }

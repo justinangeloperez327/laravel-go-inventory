@@ -1,14 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 
+import { StockBadge } from '@/components/badges';
 import DeleteButton from '@/components/DeleteButton';
+import MovementsTable from '@/components/MovementsTable';
 import { Card, EmptyState, LinkButton, PageHeader, Table, Td, Th } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
-import { dateTime, money, movementLabels, quantity, signed } from '@/lib/format';
+import { money, quantity } from '@/lib/format';
 import type { Product, StockLevel, StockMovement } from '@/types';
 
-import { StockBadge } from './Index';
-
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+function Detail({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div>
             <dt className="text-xs font-medium text-zinc-500">{label}</dt>
@@ -140,49 +141,11 @@ export default function Show({
                         {movements.length === 0 ? (
                             <EmptyState title="No movements yet" />
                         ) : (
-                            <MovementTable movements={movements} />
+                            <MovementsTable movements={movements} showProduct={false} />
                         )}
                     </Card>
                 </div>
             </div>
         </AppLayout>
-    );
-}
-
-function MovementTable({ movements }: { movements: StockMovement[] }) {
-    return (
-        <Table>
-            <thead>
-                <tr>
-                    <Th>When</Th>
-                    <Th>Type</Th>
-                    <Th>Warehouse</Th>
-                    <Th className="text-right">Change</Th>
-                    <Th className="text-right">Balance</Th>
-                    <Th>By</Th>
-                </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-                {movements.map((movement) => (
-                    <tr key={movement.id}>
-                        <Td className="whitespace-nowrap text-zinc-500">{dateTime(movement.created_at)}</Td>
-                        <Td>
-                            {movementLabels[movement.type]}
-                            {movement.reference && (
-                                <span className="block font-mono text-xs text-zinc-500">{movement.reference}</span>
-                            )}
-                        </Td>
-                        <Td>{movement.warehouse?.name}</Td>
-                        <Td
-                            className={`text-right tabular-nums ${movement.quantity < 0 ? 'text-red-700' : 'text-green-700'}`}
-                        >
-                            {signed(movement.quantity)}
-                        </Td>
-                        <Td className="text-right tabular-nums">{quantity(movement.balance_after)}</Td>
-                        <Td className="text-zinc-500">{movement.user?.name ?? '—'}</Td>
-                    </tr>
-                ))}
-            </tbody>
-        </Table>
     );
 }

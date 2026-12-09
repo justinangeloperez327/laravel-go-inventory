@@ -97,6 +97,10 @@ func TestStockCanBeTransferredBetweenWarehouses(t *testing.T) {
 	annex := client.Create(factories.Warehouse)
 	stock(t, client, product, main, 10)
 
+	client.ActingAs(&staff).Get("/stock-transfers/create?product_id="+itoa(product.ID)).
+		AssertInertia("StockTransfers/Create").
+		AssertProp("defaults.product_id", product.ID)
+
 	client.ActingAs(&staff).Post("/stock-transfers", url.Values{
 		"product_id":        {itoa(product.ID)},
 		"from_warehouse_id": {itoa(main.ID)},

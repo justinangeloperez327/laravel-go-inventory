@@ -1,6 +1,8 @@
 package categories
 
 import (
+	"errors"
+
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -8,7 +10,6 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
 )
 
@@ -69,10 +70,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "category.created", "category", category.ID, "Created category %s", category.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Category created.")
 
 	return web.RedirectRoute("categories.index")
@@ -102,10 +99,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "category.updated", "category", category.ID, "Updated category %s", category.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Category updated.")
 
 	return web.RedirectRoute("categories.index")
@@ -118,10 +111,12 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	if err := model.Delete(r, &category); err != nil {
-		return web.Fail(err)
-	}
+		if inUse, ok := errors.AsType[*models.InUseError](err); ok {
+			inertia.Flash(r, "error", inUse.Reason)
 
-	if err := actions.Log(r, models.CurrentUser(r), "category.deleted", "category", category.ID, "Deleted category %s", category.Name); err != nil {
+			return web.Back()
+		}
+
 		return web.Fail(err)
 	}
 

@@ -9,13 +9,13 @@ import (
 	"app/models"
 )
 
-// Log records who did what in the activity log. The user is passed in because jobs have no signed-in user...
-func Log(ctx context.Context, user *models.User, action, subjectType string, subjectID int64, format string, args ...any) error {
+// Log records what the current user did in the activity log. Jobs attach their user with auth.WithUser.
+func Log(ctx context.Context, action, subjectType string, subjectID int64, format string, args ...any) error {
 	activity := models.Activity{
 		Action:      action,
 		Description: fmt.Sprintf(format, args...),
 	}
-	if user != nil {
+	if user := models.CurrentUser(ctx); user != nil {
 		activity.UserID = &user.ID
 	}
 	if subjectType != "" {

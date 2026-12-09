@@ -134,14 +134,13 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user := models.CurrentUser(r)
 	if form.Type == models.MovementAdjustment {
 		if err := auth.Authorize(r, models.ManageInventory()); err != nil {
 			return web.Fail(err)
 		}
 	}
 
-	movement, err := actions.RecordMovement(r, user, actions.Movement{
+	movement, err := actions.RecordMovement(r, actions.Movement{
 		ProductID:   form.ProductID,
 		WarehouseID: form.WarehouseID,
 		Type:        form.Type,

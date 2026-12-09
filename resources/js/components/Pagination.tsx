@@ -4,7 +4,11 @@ import type { Paginator } from '@/types';
 
 export default function Pagination<T>({ paginator }: { paginator: Paginator<T> }) {
     if (paginator.last_page <= 1) {
-        return paginator.total > 0 ? <Summary paginator={paginator} /> : null;
+        return paginator.total > 0 ? (
+            <div className="border-t border-zinc-200 px-4 py-3">
+                <Summary paginator={paginator} />
+            </div>
+        ) : null;
     }
 
     return (

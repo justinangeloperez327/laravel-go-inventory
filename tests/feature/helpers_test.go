@@ -16,7 +16,7 @@ import (
 func stock(t *testing.T, client *laraveltest.Client, product models.Product, warehouse models.Warehouse, quantity int64) {
 	t.Helper()
 
-	_, err := actions.RecordMovement(client.Context(), nil, actions.Movement{
+	_, err := actions.RecordMovement(client.Context(), actions.Movement{
 		ProductID:   product.ID,
 		WarehouseID: warehouse.ID,
 		Type:        models.MovementReceipt,

@@ -1,6 +1,8 @@
 package warehouses
 
 import (
+	"errors"
+
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -8,7 +10,6 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
 )
 
@@ -98,10 +99,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "warehouse.created", "warehouse", warehouse.ID, "Created warehouse %s", warehouse.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Warehouse created.")
 
 	return web.RedirectRoute("warehouses.show", "warehouse", &warehouse)
@@ -131,10 +128,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "warehouse.updated", "warehouse", warehouse.ID, "Updated warehouse %s", warehouse.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Warehouse updated.")
 
 	return web.RedirectRoute("warehouses.show", "warehouse", &warehouse)
@@ -146,27 +139,13 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	used, err := model.Query[models.StockMovement]().WhereEq("warehouse_id", warehouse.ID).Exists(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if !used {
-		used, err = model.Query[models.PurchaseOrder]().WhereEq("warehouse_id", warehouse.ID).Exists(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-	}
-	if used {
-		inertia.Flash(r, "error", "This warehouse has stock history, so it can't be deleted.")
-
-		return web.Back()
-	}
-
 	if err := model.Delete(r, &warehouse); err != nil {
-		return web.Fail(err)
-	}
+		if inUse, ok := errors.AsType[*models.InUseError](err); ok {
+			inertia.Flash(r, "error", inUse.Reason)
 
-	if err := actions.Log(r, models.CurrentUser(r), "warehouse.deleted", "warehouse", warehouse.ID, "Deleted warehouse %s", warehouse.Name); err != nil {
+			return web.Back()
+		}
+
 		return web.Fail(err)
 	}
 

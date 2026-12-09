@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 
@@ -23,13 +24,15 @@ func (j ImportProducts) Handle(ctx context.Context) error {
 		return err
 	}
 
+	ctx = auth.WithUser(ctx, &user)
+
 	file, err := storage.ReadStream(ctx, j.Path)
 	if err != nil {
 		return fmt.Errorf("open import: %w", err)
 	}
 	defer file.Close()
 
-	if _, err := actions.ImportProducts(ctx, &user, file); err != nil {
+	if _, err := actions.ImportProducts(ctx, file); err != nil {
 		return err
 	}
 

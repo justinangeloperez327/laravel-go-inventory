@@ -2,7 +2,6 @@ package actions
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"go.laravel.com/date"
@@ -13,17 +12,17 @@ import (
 	"app/models"
 )
 
-var ErrPurchaseOrderLocked = errors.New("this purchase order can no longer be changed")
-
 type PurchaseOrderLine struct {
 	ProductID int64
 	Quantity  int64
 	UnitCost  numeric.Decimal
 }
 
-func CreatePurchaseOrder(ctx context.Context, user *models.User, order *models.PurchaseOrder, lines []PurchaseOrderLine) error {
+func CreatePurchaseOrder(ctx context.Context, order *models.PurchaseOrder, lines []PurchaseOrderLine) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		order.UserID = &user.ID
+		if user := models.CurrentUser(ctx); user != nil {
+			order.UserID = &user.ID
+		}
 		order.Status = models.PurchaseOrderDraft
 		if err := model.Create(ctx, order); err != nil {
 			return err
@@ -38,13 +37,13 @@ func CreatePurchaseOrder(ctx context.Context, user *models.User, order *models.P
 			return err
 		}
 
-		return Log(ctx, user, "purchase_order.created", "purchase_order", order.ID, "Created purchase order %s", number)
+		return Log(ctx, "purchase_order.created", "purchase_order", order.ID, "Created purchase order %s", number)
 	})
 }
 
-func UpdatePurchaseOrder(ctx context.Context, user *models.User, order *models.PurchaseOrder, values db.Values, lines []PurchaseOrderLine) error {
+func UpdatePurchaseOrder(ctx context.Context, order *models.PurchaseOrder, values db.Values, lines []PurchaseOrderLine) error {
 	if !order.IsDraft() {
-		return ErrPurchaseOrderLocked
+		return models.ErrPurchaseOrderLocked
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -56,13 +55,24 @@ func UpdatePurchaseOrder(ctx context.Context, user *models.User, order *models.P
 			return err
 		}
 
-		return Log(ctx, user, "purchase_order.updated", "purchase_order", order.ID, "Updated purchase order %s", orderNumber(order))
+		return Log(ctx, "purchase_order.updated", "purchase_order", order.ID, "Updated purchase order %s", orderNumber(order))
 	})
 }
 
-func MarkOrdered(ctx context.Context, user *models.User, order *models.PurchaseOrder) error {
+// DeletePurchaseOrder throws away a draft. The model refuses to delete any other order.
+func DeletePurchaseOrder(ctx context.Context, order *models.PurchaseOrder) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Delete(ctx, order); err != nil {
+			return err
+		}
+
+		return Log(ctx, "purchase_order.deleted", "purchase_order", order.ID, "Deleted draft purchase order #%d", order.ID)
+	})
+}
+
+func MarkOrdered(ctx context.Context, order *models.PurchaseOrder) error {
 	if !order.IsDraft() {
-		return ErrPurchaseOrderLocked
+		return models.ErrPurchaseOrderLocked
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -73,13 +83,13 @@ func MarkOrdered(ctx context.Context, user *models.User, order *models.PurchaseO
 			return err
 		}
 
-		return Log(ctx, user, "purchase_order.ordered", "purchase_order", order.ID, "Placed purchase order %s", orderNumber(order))
+		return Log(ctx, "purchase_order.ordered", "purchase_order", order.ID, "Placed purchase order %s", orderNumber(order))
 	})
 }
 
-func CancelPurchaseOrder(ctx context.Context, user *models.User, order *models.PurchaseOrder) error {
+func CancelPurchaseOrder(ctx context.Context, order *models.PurchaseOrder) error {
 	if order.Status != models.PurchaseOrderDraft && order.Status != models.PurchaseOrderOrdered {
-		return ErrPurchaseOrderLocked
+		return models.ErrPurchaseOrderLocked
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -87,14 +97,14 @@ func CancelPurchaseOrder(ctx context.Context, user *models.User, order *models.P
 			return err
 		}
 
-		return Log(ctx, user, "purchase_order.cancelled", "purchase_order", order.ID, "Cancelled purchase order %s", orderNumber(order))
+		return Log(ctx, "purchase_order.cancelled", "purchase_order", order.ID, "Cancelled purchase order %s", orderNumber(order))
 	})
 }
 
 // ReceivePurchaseOrder books every line into the order's warehouse and records the latest cost on each product.
-func ReceivePurchaseOrder(ctx context.Context, user *models.User, order *models.PurchaseOrder) error {
+func ReceivePurchaseOrder(ctx context.Context, order *models.PurchaseOrder) error {
 	if order.Status != models.PurchaseOrderOrdered {
-		return ErrPurchaseOrderLocked
+		return models.ErrPurchaseOrderLocked
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -104,7 +114,7 @@ func ReceivePurchaseOrder(ctx context.Context, user *models.User, order *models.
 		}
 
 		for _, item := range items {
-			if _, err := RecordMovement(ctx, user, Movement{
+			if _, err := RecordMovement(ctx, Movement{
 				ProductID:       item.ProductID,
 				WarehouseID:     order.WarehouseID,
 				Type:            models.MovementReceipt,
@@ -127,7 +137,7 @@ func ReceivePurchaseOrder(ctx context.Context, user *models.User, order *models.
 			return err
 		}
 
-		return Log(ctx, user, "purchase_order.received", "purchase_order", order.ID, "Received purchase order %s", orderNumber(order))
+		return Log(ctx, "purchase_order.received", "purchase_order", order.ID, "Received purchase order %s", orderNumber(order))
 	})
 }
 

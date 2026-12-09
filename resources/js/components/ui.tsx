@@ -21,6 +21,15 @@ export function Button({ variant = 'primary', className, ...props }: ComponentPr
     return <button type="button" className={cx(buttonBase, buttonStyles[variant], className)} {...props} />;
 }
 
+// DownloadButton is a plain link, because Inertia can't follow a file download.
+export function DownloadButton({
+    variant = 'secondary',
+    className,
+    ...props
+}: ComponentProps<'a'> & { variant?: Variant }) {
+    return <a className={cx(buttonBase, buttonStyles[variant], className)} {...props} />;
+}
+
 export function LinkButton({
     variant = 'primary',
     className,

@@ -1,6 +1,7 @@
 import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { ProductOptions, WarehouseOptions } from '@/components/options';
 import { Button, Card, Field, FormActions, Input, LinkButton, PageHeader, Select, Textarea } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import type { Product, Warehouse } from '@/types';
@@ -72,11 +73,7 @@ export default function Create({
                                         invalid={!!errors.product_id}
                                     >
                                         <option value="">Choose a product…</option>
-                                        {products.map((product) => (
-                                            <option key={product.id} value={product.id}>
-                                                {product.name} ({product.sku})
-                                            </option>
-                                        ))}
+                                        <ProductOptions products={products} />
                                     </Select>
                                 </Field>
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -88,11 +85,7 @@ export default function Create({
                                             required
                                             invalid={!!errors.warehouse_id}
                                         >
-                                            {warehouses.map((warehouse) => (
-                                                <option key={warehouse.id} value={warehouse.id}>
-                                                    {warehouse.name}
-                                                </option>
-                                            ))}
+                                            <WarehouseOptions warehouses={warehouses} />
                                         </Select>
                                     </Field>
                                     <Field

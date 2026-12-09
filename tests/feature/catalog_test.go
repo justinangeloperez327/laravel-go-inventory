@@ -103,6 +103,9 @@ func TestProductsCanBeUpdated(t *testing.T) {
 	}).AssertRedirect(path("/products/%d", product.ID))
 
 	client.AssertDatabaseHas("products", map[string]any{"id": product.ID, "name": "Renamed", "is_active": false, "reorder_level": 3})
+	client.AssertDatabaseHas("activities", map[string]any{
+		"user_id": manager.ID, "action": "product.updated", "subject_id": product.ID, "description": "Updated product Renamed (" + product.SKU + ")",
+	})
 }
 
 func TestProductsWithStockCannotBeDeleted(t *testing.T) {

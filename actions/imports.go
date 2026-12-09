@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
@@ -27,7 +28,8 @@ type ImportResult struct {
 }
 
 // ImportProducts creates or updates a product for each CSV row, matching existing products by SKU.
-func ImportProducts(ctx context.Context, user *models.User, source io.Reader) (ImportResult, error) {
+// It logs one summary instead of an activity entry per row.
+func ImportProducts(ctx context.Context, source io.Reader) (ImportResult, error) {
 	var result ImportResult
 
 	rows := csv.NewReader(source)
@@ -73,7 +75,7 @@ func ImportProducts(ctx context.Context, user *models.User, source io.Reader) (I
 			return strings.TrimSpace(record[i])
 		}
 
-		created, err := importRow(ctx, row)
+		created, err := importRow(event.Muted(ctx), row)
 		if err != nil {
 			result.skip(line, err.Error())
 			continue
@@ -85,7 +87,7 @@ func ImportProducts(ctx context.Context, user *models.User, source io.Reader) (I
 		}
 	}
 
-	err = Log(ctx, user, "product.imported", "", 0,
+	err = Log(ctx, "product.imported", "", 0,
 		"Imported products: %d created, %d updated, %d skipped", result.Created, result.Updated, result.Skipped)
 
 	return result, err

@@ -1,6 +1,8 @@
 package units
 
 import (
+	"errors"
+
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -8,7 +10,6 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
 )
 
@@ -55,10 +56,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "unit.created", "unit", unit.ID, "Created unit %s", unit.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Unit created.")
 
 	return web.RedirectRoute("units.index")
@@ -88,10 +85,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.Log(r, models.CurrentUser(r), "unit.updated", "unit", unit.ID, "Updated unit %s", unit.Name); err != nil {
-		return web.Fail(err)
-	}
-
 	inertia.Flash(r, "success", "Unit updated.")
 
 	return web.RedirectRoute("units.index")
@@ -103,21 +96,13 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	used, err := model.Query[models.Product]().WhereEq("unit_id", unit.ID).Exists(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if used {
-		inertia.Flash(r, "error", "This unit is used by products. Change those products first.")
-
-		return web.Back()
-	}
-
 	if err := model.Delete(r, &unit); err != nil {
-		return web.Fail(err)
-	}
+		if inUse, ok := errors.AsType[*models.InUseError](err); ok {
+			inertia.Flash(r, "error", inUse.Reason)
 
-	if err := actions.Log(r, models.CurrentUser(r), "unit.deleted", "unit", unit.ID, "Deleted unit %s", unit.Name); err != nil {
+			return web.Back()
+		}
+
 		return web.Fail(err)
 	}
 

@@ -152,7 +152,7 @@ func Store(r *web.Request) *web.Response {
 		ExpectedOn:  form.ExpectedOn,
 		Notes:       form.Notes,
 	}
-	if err := actions.CreatePurchaseOrder(r, models.CurrentUser(r), &order, form.lines()); err != nil {
+	if err := actions.CreatePurchaseOrder(r, &order, form.lines()); err != nil {
 		return web.Fail(err)
 	}
 
@@ -192,13 +192,13 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = actions.UpdatePurchaseOrder(r, models.CurrentUser(r), &order, db.Values{
+	err = actions.UpdatePurchaseOrder(r, &order, db.Values{
 		"supplier_id":  form.SupplierID,
 		"warehouse_id": form.WarehouseID,
 		"expected_on":  form.ExpectedOn,
 		"notes":        form.Notes,
 	}, form.lines())
-	if errors.Is(err, actions.ErrPurchaseOrderLocked) {
+	if errors.Is(err, models.ErrPurchaseOrderLocked) {
 		inertia.Flash(r, "error", "Only draft purchase orders can be edited.")
 
 		return web.RedirectRoute("purchase-orders.show", "purchase_order", &order)
@@ -217,19 +217,13 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !order.IsDraft() {
+
+	err = actions.DeletePurchaseOrder(r, &order)
+	if errors.Is(err, models.ErrPurchaseOrderLocked) {
 		inertia.Flash(r, "error", "Only draft purchase orders can be deleted. Cancel it instead.")
 
 		return web.Back()
 	}
-
-	err = db.Transaction(r, func(ctx context.Context) error {
-		if err := model.Delete(ctx, &order); err != nil {
-			return err
-		}
-
-		return actions.Log(ctx, models.CurrentUser(r), "purchase_order.deleted", "purchase_order", order.ID, "Deleted draft purchase order #%d", order.ID)
-	})
 	if err != nil {
 		return web.Fail(err)
 	}

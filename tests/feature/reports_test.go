@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/notificationtest"
@@ -27,7 +28,7 @@ func TestProductsCanBeImportedFromCSV(t *testing.T) {
 	user := client.Create(factories.Manager)
 	existing := client.Create(factories.Product, func(p *models.Product) { p.SKU = "NUT-1"; p.Name = "Old name" })
 
-	result, err := actions.ImportProducts(client.Context(), &user, strings.NewReader(productCSV))
+	result, err := actions.ImportProducts(auth.WithUser(client.Context(), &user), strings.NewReader(productCSV))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,6 +40,7 @@ func TestProductsCanBeImportedFromCSV(t *testing.T) {
 	client.AssertDatabaseHas("products", map[string]any{"id": existing.ID, "name": "Hex nut", "reorder_level": existing.ReorderLevel})
 	client.AssertDatabaseCount("categories", 1)
 	client.AssertDatabaseHas("activities", map[string]any{"action": "product.imported", "user_id": user.ID})
+	client.AssertDatabaseMissing("activities", map[string]any{"description": "Created product Hex bolt (BOLT-1)"})
 }
 
 func TestUploadingACSVQueuesAnImport(t *testing.T) {
@@ -158,7 +160,7 @@ func TestTheDashboardSummarisesStock(t *testing.T) {
 func TestManagersCanReadTheActivityLog(t *testing.T) {
 	client := tests.New(t)
 	manager := client.Create(factories.Manager)
-	if err := actions.Log(client.Context(), &manager, "test.logged", "", 0, "Did %s", "something"); err != nil {
+	if err := actions.Log(auth.WithUser(client.Context(), &manager), "test.logged", "", 0, "Did %s", "something"); err != nil {
 		t.Fatal(err)
 	}
 

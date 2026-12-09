@@ -1,13 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
 
+import { PurchaseOrderStatusBadge } from '@/components/badges';
 import Pagination from '@/components/Pagination';
 import SearchForm from '@/components/SearchForm';
 import { Card, EmptyState, LinkButton, PageHeader, Select, Table, Td, Th } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { date, money, statusLabels } from '@/lib/format';
 import type { Paginator, PurchaseOrder, PurchaseOrderStatus, Supplier } from '@/types';
-
-import { StatusBadge } from './Show';
 
 export default function Index({
     orders,
@@ -99,7 +98,7 @@ export default function Index({
                                     <Td className="text-right tabular-nums">{order.items_count ?? 0}</Td>
                                     <Td className="text-right tabular-nums">{money(order.total)}</Td>
                                     <Td>
-                                        <StatusBadge status={order.status} />
+                                        <PurchaseOrderStatusBadge status={order.status} />
                                     </Td>
                                 </tr>
                             ))}

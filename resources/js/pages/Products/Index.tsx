@@ -1,8 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 
+import { StockBadge } from '@/components/badges';
 import Pagination from '@/components/Pagination';
 import SearchForm from '@/components/SearchForm';
-import { Badge, Card, EmptyState, LinkButton, PageHeader, Select, Table, Td, Th } from '@/components/ui';
+import { Card, DownloadButton, EmptyState, LinkButton, PageHeader, Select, Table, Td, Th } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { money, quantity } from '@/lib/format';
 import type { Category, Paginator, Product } from '@/types';
@@ -21,22 +22,6 @@ function exportQuery(filters: Filters): string {
     const query = params.toString();
 
     return query ? `?${query}` : '';
-}
-
-export function StockBadge({ product }: { product: Product }) {
-    const onHand = product.on_hand ?? 0;
-
-    if (!product.is_active) {
-        return <Badge>Inactive</Badge>;
-    }
-    if (onHand <= 0) {
-        return <Badge tone="red">Out of stock</Badge>;
-    }
-    if (product.reorder_level > 0 && onHand <= product.reorder_level) {
-        return <Badge tone="amber">Low stock</Badge>;
-    }
-
-    return <Badge tone="green">In stock</Badge>;
 }
 
 export default function Index({
@@ -58,12 +43,7 @@ export default function Index({
                 description="Everything you stock, with live quantities across warehouses."
                 actions={
                     <>
-                        <a
-                            href={`/products/export${exportQuery(filters)}`}
-                            className="inline-flex items-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 shadow-xs hover:bg-zinc-50"
-                        >
-                            Export CSV
-                        </a>
+                        <DownloadButton href={`/products/export${exportQuery(filters)}`}>Export CSV</DownloadButton>
                         {can.manageInventory && (
                             <>
                                 <LinkButton href="/products/import" variant="secondary">

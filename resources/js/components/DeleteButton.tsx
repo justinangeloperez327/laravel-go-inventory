@@ -1,7 +1,4 @@
-import { router } from '@inertiajs/react';
-import { useState } from 'react';
-
-import { Button } from '@/components/ui';
+import ConfirmButton from '@/components/ConfirmButton';
 
 export default function DeleteButton({
     href,
@@ -14,23 +11,9 @@ export default function DeleteButton({
     label?: string;
     variant?: 'danger' | 'ghost' | 'secondary';
 }) {
-    const [processing, setProcessing] = useState(false);
-
-    function destroy() {
-        if (!window.confirm(`Delete ${name}? This can't be undone.`)) {
-            return;
-        }
-
-        router.delete(href, {
-            preserveScroll: true,
-            onStart: () => setProcessing(true),
-            onFinish: () => setProcessing(false),
-        });
-    }
-
     return (
-        <Button variant={variant} onClick={destroy} disabled={processing}>
+        <ConfirmButton href={href} method="delete" confirm={`Delete ${name}? This can't be undone.`} variant={variant}>
             {label}
-        </Button>
+        </ConfirmButton>
     );
 }
