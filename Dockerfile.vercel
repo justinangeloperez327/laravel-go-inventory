@@ -1,0 +1,33 @@
+# Container image that Vercel builds and runs for this app.
+
+FROM node:24-slim AS assets
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM golang:1.27-alpine AS binary
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app .
+
+FROM alpine:3
+WORKDIR /srv
+COPY --from=binary /out/app ./app
+COPY --from=assets /src/public ./public
+COPY storage ./storage
+
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    QUEUE_CONNECTION=sync \
+    SERVER_HOST=0.0.0.0 \
+    SERVER_SHUTDOWN_TIMEOUT=25
+
+EXPOSE 80
+
+# Migrations take a database lock, so instances that start together still run each one once.
+CMD ["sh", "-c", "export SERVER_PORT=\"${PORT:-80}\" && ./app migrate --force && exec ./app"]

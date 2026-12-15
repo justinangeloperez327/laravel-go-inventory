@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.git
+.agents
+.claude
+node_modules
+public/build
+public/hot
+bootstrap/ssr
+storage/*.sqlite*
+storage/framework/air
+storage/logs/*.log
+storage/app/private/*
+!storage/app/private/.gitignore
+tests
+/*.md

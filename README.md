@@ -2,7 +2,7 @@
 
 **Know what you have, where it is, and when to reorder.**
 
-Laravel Go Inventory is a free, open-source web app for small businesses that keep stock in one or more locations. Track products across warehouses, record every item that comes in or goes out, order from suppliers, and get an email when something runs low.
+Laravel Go Inventory is a free, open-source web app for small businesses that keep stock in one or more locations. Track products across warehouses, record every item that comes in or goes out, order from suppliers, and see at a glance when something runs low.
 
 Built by [Justin Angelo Perez](https://github.com/justinangeloperez327) with [Laravel for Go](https://laravel.com/go/docs) and React.
 
@@ -16,7 +16,8 @@ Built by [Justin Angelo Perez](https://github.com/justinangeloperez327) with [La
 - [How to use it](#how-to-use-it)
 - [Importing products from a spreadsheet](#importing-products-from-a-spreadsheet)
 - [Sending real email](#sending-real-email)
-- [Running it for your business](#running-it-for-your-business)
+- [Deploying to Vercel](#deploying-to-vercel)
+- [Running it on your own server](#running-it-on-your-own-server)
 - [Troubleshooting](#troubleshooting)
 - [For developers](#for-developers)
 - [License](#license)
@@ -28,7 +29,7 @@ Built by [Justin Angelo Perez](https://github.com/justinangeloperez327) with [La
 - **Stock in and out**: record deliveries, sales or usage, and stocktake corrections. Every change is kept in a history with the balance after it, and stock can never go below zero.
 - **Transfers**: move stock between warehouses in one step.
 - **Purchase orders**: draft an order, mark it as sent to the supplier, and receive it into a warehouse with one click.
-- **Low-stock alerts**: set a reorder level per product. The dashboard lists anything at or below it, and managers get a daily email.
+- **Low-stock alerts**: set a reorder level per product. The dashboard and product list flag anything at or below it.
 - **Spreadsheets**: import products from a CSV file, and export products or stock levels to CSV.
 - **Activity log**: see who changed what, and when.
 - **Works on phones**: every page adapts to small screens.
@@ -50,8 +51,13 @@ Every user has one of three roles:
 - [Go](https://go.dev/dl/) 1.27 or later. With Go 1.21 or later installed, the right version downloads automatically the first time you run a command.
 - [Node.js](https://nodejs.org/) 22.18 or later (or 24.11 or later).
 - [Git](https://git-scm.com/).
+- [PostgreSQL](https://www.postgresql.org/download/) 14 or later. If you have [Docker](https://www.docker.com/), this starts one with the database the settings file expects:
 
-No database server is needed: the app stores its data in a single file.
+  ```bash
+  docker run -d --name inventory-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=inventory -p 5432:5432 postgres:17
+  ```
+
+  Using a PostgreSQL you already have? Create an `inventory` database and change `DATABASE_URL` in `.env` to match.
 
 ### Install and start
 
@@ -69,7 +75,7 @@ What these do:
 
 1. Download the app and create your settings file (`.env`).
 2. `key:generate` creates the secret key that protects sessions and passwords.
-3. `migrate --seed` creates the database and fills it with sample data.
+3. `migrate --seed` creates the tables and fills them with sample data.
 4. `npm install` downloads the frontend tools, and `npm run dev` starts the app.
 
 Then open **http://localhost:8000** in your browser. To stop the app, press `Ctrl+C` in the terminal.
@@ -146,12 +152,13 @@ PP-A4,A4 printer paper,box,Office supplies,21.00,29.50,10,yes
 
 - When you update an existing product, any optional cell you leave blank keeps its current value.
 - Rows with a problem are skipped, and the others are still imported.
-- The import runs in the background. When it finishes, the **Activity log** shows how many products were created, updated, and skipped.
+- The import runs as soon as you upload the file. The **Activity log** then shows how many products were created, updated, and skipped.
+- Files can be up to 5 MB, or 4.5 MB when the app runs on Vercel.
 - The file from **Products → Export CSV** uses the same columns, so you can export, edit, and import it again. Its extra `on_hand` column is ignored on import.
 
 ## Sending real email
 
-The app sends two kinds of email: password-reset links and the daily low-stock alert. Out of the box, emails are **not sent**. They're written to the app's log in the terminal instead, which is handy for trying things out.
+The app sends password-reset links by email. Out of the box, emails are **not sent**. They're written to the app's log in the terminal instead, which is handy for trying things out.
 
 To deliver real email, choose a provider in `.env`:
 
@@ -167,9 +174,37 @@ To deliver real email, choose a provider in `.env`:
 
 Other providers, including plain SMTP, aren't built in.
 
-The low-stock alert goes to every admin and manager each day at **07:00 UTC**, and only when at least one active product is at or below its reorder level.
+A daily low-stock email to admins and managers is built in, but it's **turned off for now** because it needs a scheduler running next to the app. The dashboard shows the same list whenever you open it.
 
-## Running it for your business
+## Deploying to Vercel
+
+The app runs on [Vercel](https://vercel.com) as a container. `Dockerfile.vercel` in this repository tells Vercel how to build it, and the data lives in a [Prisma Postgres](https://vercel.com/marketplace/prisma) database. Container support on Vercel is in beta.
+
+1. **Import the repository.** In Vercel, choose **Add New → Project** and pick your copy of this repository. Vercel finds `Dockerfile.vercel` and builds from it, so leave the build settings as they are.
+2. **Add the database.** In the project, open **Storage**, add **Prisma Postgres**, and connect it to the project. Check under **Settings → Environment Variables** that `DATABASE_URL` is the connection string that starts with `postgres://`. If the only `postgres://` value is under another name, such as `POSTGRES_URL`, copy it into `DATABASE_URL`. A `prisma+postgres://` address won't work, because this app connects to PostgreSQL directly.
+3. **Add the settings.** Under **Settings → Environment Variables**, add:
+
+   | Name | Value |
+   | --- | --- |
+   | `APP_KEY` | The output of `go run . key:generate --show`. Use a new key, not the one from your own `.env`. |
+   | `APP_URL` | Your site's address, such as `https://inventory.yourdomain.com` or `https://your-project.vercel.app`. |
+   | `APP_NAME` | Optional. The name shown in the app, `Inventory` by default. |
+
+   Add your [email settings](#sending-real-email) too, so password-reset emails are delivered.
+4. **Deploy.** Each time the app starts, it creates or updates the database tables first. Preview deployments work too: the app also accepts the addresses Vercel gives each deployment.
+5. **Create your first admin.** From your computer, point the app at the Prisma Postgres database and load the sample data, then follow [Your first admin account](#your-first-admin-account):
+
+   ```bash
+   DATABASE_URL='postgres://…your Prisma Postgres connection string…' go run . db:seed --force
+   ```
+
+Things to know on Vercel:
+
+- The app stops after a few minutes without visitors, and the first visit after that takes a moment longer while it starts.
+- Uploaded files aren't kept. CSV imports aren't affected, because each one is processed and removed during the upload.
+- Uploads are limited to 4.5 MB.
+
+## Running it on your own server
 
 The app compiles to a single program. To run it on a server:
 
@@ -191,25 +226,27 @@ The app compiles to a single program. To run it on a server:
    APP_DEBUG=false
    APP_KEY=        # paste the output of: ./app key:generate --show
    APP_URL=https://inventory.yourdomain.com
-   DATABASE_URL=sqlite:storage/database.sqlite
+   DATABASE_URL=postgres://user:password@host:5432/inventory
+   QUEUE_CONNECTION=sync
    SERVER_HOST=0.0.0.0
    SERVER_PORT=8000
    ```
 
-   Add your [email settings](#sending-real-email) too. To use PostgreSQL instead of SQLite, set `DATABASE_URL=postgres://user:password@host:5432/inventory`.
+   Add your [email settings](#sending-real-email) too.
 
-4. **Create the database**: `./app migrate --force`
+4. **Create the database tables**: `./app migrate --force`
 
-5. **Keep three things running.** Run the first two under a process manager such as systemd, so they restart automatically:
-   - `./app`: the web server.
-   - `./app queue:work`: background work, such as imports and password-reset emails.
-   - The scheduler, for the daily low-stock alert. Add this cron entry:
-
-     ```cron
-     * * * * * cd /path/to/app && ./app schedule:run >> /dev/null 2>&1
-     ```
+5. **Run the web server**, `./app`, under a process manager such as systemd, so it restarts automatically.
 
 6. **Put HTTPS in front of it.** Use a reverse proxy such as Caddy or Nginx.
+
+You can also run the same container that Vercel uses on any host that runs Docker:
+
+```bash
+docker build -f Dockerfile.vercel -t inventory .
+```
+
+It listens on port 80, or on the port in `PORT`, and needs `APP_KEY`, `APP_URL`, and `DATABASE_URL`.
 
 ### Your first admin account
 
@@ -224,7 +261,7 @@ There's no public sign-up page, so users are added by an admin. On a new install
 
 ### Updating to a new version
 
-Download the new code, rebuild it (step 1), and replace the files on your server. Then run `./app migrate --force` and restart the web server and queue worker.
+On Vercel, push the new code and Vercel redeploys it. On your own server, download the new code, rebuild it (step 1), replace the files, run `./app migrate --force`, and restart the web server.
 
 ## Troubleshooting
 
@@ -232,14 +269,16 @@ Download the new code, rebuild it (step 1), and replace the files on your server
 | --- | --- |
 | `go: go.mod requires go >= 1.27` | Install Go 1.27 or later, or make sure the `GOTOOLCHAIN` environment variable isn't set to `local`. |
 | The page loads without styles, or shows a Vite error | Check that `npm run dev` is still running, or run `npm run build`. |
-| An import never appears in the activity log | Background work isn't running. `npm run dev` starts it locally, and on a server you need `./app queue:work`. |
+| `connection refused` or `database "inventory" does not exist` | PostgreSQL isn't running, or `DATABASE_URL` in `.env` doesn't match it. See [What you need](#what-you-need). |
+| "The host `…` isn't trusted" | Set `APP_URL` to the address you open the app at. |
+| `413` when importing on Vercel | The file is over 4.5 MB. Split it into smaller files. |
 | Password-reset emails never arrive | By default emails go to the log, not to inboxes. See [Sending real email](#sending-real-email). |
 | "There isn't enough stock in this warehouse" | The warehouse doesn't hold that many. Check the product's page for stock by warehouse. |
 | "Too many login attempts" | Wait a minute and try again. |
 
 ## For developers
 
-- **Stack**: Go 1.27 with Laravel for Go v0.3.0. The frontend uses Inertia v3, React 19, TypeScript, Tailwind CSS 4, and Vite Plus. SQLite is the default database, and PostgreSQL is supported.
+- **Stack**: Go 1.27 with Laravel for Go v0.3.0. The frontend uses Inertia v3, React 19, TypeScript, Tailwind CSS 4, and Vite Plus. The database is PostgreSQL.
 - **Code layout and conventions**: see [AGENTS.md](AGENTS.md). Business rules live in `actions/` and as model hooks in `models/`. Handlers are one package per resource.
 - **Checks**:
 
@@ -250,7 +289,7 @@ Download the new code, rebuild it (step 1), and replace the files on your server
   npm run check
   ```
 
-  Tests use an in-memory database and need no setup.
+  Tests use the PostgreSQL server in `DATABASE_URL`. They create their own `inventory_test_1`, `inventory_test_2`, … databases, so your data isn't touched.
 
 Bug reports and pull requests are welcome on [GitHub](https://github.com/justinangeloperez327/laravel-go-inventory/issues).
 

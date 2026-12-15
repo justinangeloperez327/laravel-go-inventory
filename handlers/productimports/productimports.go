@@ -42,7 +42,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "success", "Import started. The results will appear in the activity log.")
+	inertia.Flash(r, "success", "Import finished. The results are in the activity log.")
 
 	return web.RedirectRoute("products.index")
 }
